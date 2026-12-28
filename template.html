@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} manual tests</title>
+<style>
+  :root { --ink:#1d2430; --mute:#5b6576; --line:#d9dee6; --bg:#f6f7f9; --pass:#1f7a3f; --fail:#b3261e; --blocked:#8a5a00; --accent:#1f4fa8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  .top { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px; }
+  .top h1 { margin: 0 0 8px; font-size: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .bar label { color: var(--mute); }
+  select, button, .file { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file:focus-within, :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px; }
+  .note { color: var(--mute); font-size: 14px; }
+  table { border-collapse: collapse; margin: 8px 0 20px; background: #fff; }
+  th, td { border: 1px solid var(--line); padding: 4px 12px; text-align: right; font-variant-numeric: tabular-nums; }
+  th[scope=row], thead th:first-child { text-align: left; }
+  .card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
+  .card.pass { border-left-color: var(--pass); } .card.fail { border-left-color: var(--fail); } .card.blocked { border-left-color: var(--blocked); }
+  .card header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .card h2 { font-size: 17px; margin: 0; flex: 1 1 300px; }
+  .id { font-weight: 600; color: var(--mute); }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+  .tag.owner { font-weight: 600; } .tag.pass { color: var(--pass); } .tag.fail { color: var(--fail); } .tag.blocked { color: var(--blocked); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 12px 0; }
+  dt { color: var(--mute); } dd { margin: 0; }
+  h3 { font-size: 14px; margin: 12px 0 4px; }
+  ol, ul { margin: 0; padding-left: 22px; }
+  fieldset { border: 1px solid var(--line); border-radius: 6px; margin-top: 14px; padding: 10px 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
+  fieldset > label { display: block; margin-top: 8px; color: var(--mute); }
+  textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  figure { margin: 0; } figure img { display: block; max-width: 160px; max-height: 120px; border: 1px solid var(--line); border-radius: 4px; }
+  figure button { margin-top: 4px; font-size: 12px; padding: 2px 8px; }
+  .meta { font-size: 12px; color: var(--mute); margin: 8px 0 0; }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>{{TITLE}}: manual tests</h1>
+  <div class="bar">
+    <label>Tester <select id="who"><option value="">Everyone</option><option>Mahi</option><option>Khushi</option></select></label>
+    <label>Status <select id="st"><option value="">All</option><option value="todo">Not done</option><option value="pass">Passed</option><option value="fail">Failed</option><option value="blocked">Blocked</option></select></label>
+    <button id="export" type="button">Export results</button>
+    <label class="file">Import results<input id="import" type="file" accept="application/json"></label>
+  </div>
+</div>
+<main>
+  <p class="note">Results are saved in this browser only. When you finish a session, click <b>Export results</b> and send the file to the owner. Importing merges files and keeps the newest result for each test. Use only test data: never real household or SHG data, Aadhaar, card or bank numbers.</p>
+  <div id="sum"></div>
+  <div id="list">Loading…</div>
+</main>
+<script>window.PROGRAMME = "{{SLUG}}"; window.TESTS = {{TESTS}};</script>
+<script src="tracker.js"></script>
+</body>
+</html>
