@@ -3,17 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jagruti manual tests</title>
-<style>
-  body { margin: 0; padding: 32px 20px; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2430; background: #f6f7f9; }
-  h1 { font-size: 20px; margin: 0 0 16px; }
-  a { display: block; max-width: 360px; margin-bottom: 12px; padding: 14px 16px; background: #fff; border: 1px solid #d9dee6; border-radius: 8px; color: #1f4fa8; text-decoration: none; font-weight: 600; }
-  a:hover, a:focus { border-color: #1f4fa8; }
-</style>
+<title>Jagruti Manual Tests</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<h1>Jagruti manual tests</h1>
-<a href="sahachari.html">Sahachari (ಸಹಚರಿ)</a>
-<a href="saulabhyasetu.html">Saulabhyasetu (ಸೌಲಭ್ಯಸೇತು)</a>
+<div class="container">
+  <header class="hub-header">
+    <div>
+      <h1 class="hub-title">Jagruti Manual Tests</h1>
+      <p class="hub-sub">Offline-friendly manual QA checklists for Sahachari and Saulabhyasetu.</p>
+    </div>
+    <div class="tester-picker">
+      <span class="tester-picker-label">Testing as</span>
+      <div class="pill-group" role="group" aria-label="Testing as">
+        <button type="button" class="pill-btn" data-tester="Mahi" aria-pressed="false">Mahi</button>
+        <button type="button" class="pill-btn" data-tester="Khushi" aria-pressed="false">Khushi</button>
+        <button type="button" class="pill-btn" data-tester="Pooja" aria-pressed="false">Pooja</button>
+        <button type="button" class="pill-btn" data-tester="Other" aria-pressed="false">Other</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="prog-grid">
+    <section class="prog-card" data-prog="sahachari" data-total="33">
+      <div class="prog-card-head">
+        <div>
+          <h2>Sahachari <span class="prog-kn">ಸಹಚರಿ</span></h2>
+        </div>
+        <span class="prog-total tabular" data-done-badge>0 / 33 done</span>
+      </div>
+      <p class="prog-meta tabular">33 tests · 22 App / 11 Dashboard</p>
+      <div class="progress-track" aria-label="Sahachari progress">
+        <div class="progress-seg-pass" style="width:0%"></div>
+        <div class="progress-seg-fail" style="width:0%"></div>
+        <div class="progress-seg-blocked" style="width:0%"></div>
+      </div>
+      <div class="stat-row tabular">
+        <span class="stat-dot"><i class="dot pass"></i><span data-c="pass">0</span> Pass</span>
+        <span class="stat-dot"><i class="dot fail"></i><span data-c="fail">0</span> Fail</span>
+        <span class="stat-dot"><i class="dot blocked"></i><span data-c="blocked">0</span> Blocked</span>
+        <span class="stat-dot"><i class="dot todo"></i><span data-c="todo">33</span> To do</span>
+      </div>
+      <div class="prog-actions">
+        <a class="btn btn-primary" href="sahachari.html">Open tracker</a>
+        <a class="btn" data-my-link href="sahachari.html">My tests</a>
+        <a class="btn" href="sahachari.html?st=issues">Failed / Blocked</a>
+      </div>
+    </section>
+
+    <section class="prog-card" data-prog="saulabhyasetu" data-total="28">
+      <div class="prog-card-head">
+        <div>
+          <h2>Saulabhyasetu <span class="prog-kn">ಸೌಲಭ್ಯಸೇತು</span></h2>
+        </div>
+        <span class="prog-total tabular" data-done-badge>0 / 28 done</span>
+      </div>
+      <p class="prog-meta tabular">28 tests · 14 App / 14 Dashboard</p>
+      <div class="progress-track" aria-label="Saulabhyasetu progress">
+        <div class="progress-seg-pass" style="width:0%"></div>
+        <div class="progress-seg-fail" style="width:0%"></div>
+        <div class="progress-seg-blocked" style="width:0%"></div>
+      </div>
+      <div class="stat-row tabular">
+        <span class="stat-dot"><i class="dot pass"></i><span data-c="pass">0</span> Pass</span>
+        <span class="stat-dot"><i class="dot fail"></i><span data-c="fail">0</span> Fail</span>
+        <span class="stat-dot"><i class="dot blocked"></i><span data-c="blocked">0</span> Blocked</span>
+        <span class="stat-dot"><i class="dot todo"></i><span data-c="todo">28</span> To do</span>
+      </div>
+      <div class="prog-actions">
+        <a class="btn btn-primary" href="saulabhyasetu.html">Open tracker</a>
+        <a class="btn" data-my-link href="saulabhyasetu.html">My tests</a>
+        <a class="btn" href="saulabhyasetu.html?st=issues">Failed / Blocked</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hub-footer">
+    <strong>How testing &amp; syncing works:</strong> Results and screenshots are saved locally in this browser's IndexedDB. Before switching devices or sharing progress with Pooja, open a programme and click <strong>Export JSON</strong>. Use only test data—never real household or SHG details, Aadhaar, card, or bank numbers.
+  </footer>
+</div>
+
+<script>
+(function () {
+  const TESTER_KEY = 'jagruti-qa-tester';
+  const buttons = document.querySelectorAll('.pill-btn[data-tester]');
+  const myLinks = document.querySelectorAll('[data-my-link]');
+
+  function syncTesterUI(name) {
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tester === name)));
+    myLinks.forEach(a => {
+      const card = a.closest('[data-prog]');
+      const base = card.dataset.prog + '.html';
+      if (name === 'Mahi' || name === 'Khushi') {
+        a.href = base + '?who=' + encodeURIComponent(name);
+        a.textContent = name + "'s tests";
+      } else {
+        a.href = base;
+        a.textContent = 'All tests';
+      }
+    });
+  }
+
+  const savedTester = localStorage.getItem(TESTER_KEY) || '';
+  syncTesterUI(savedTester);
+
+  buttons.forEach(b => {
+    b.addEventListener('click', () => {
+      const val = b.dataset.tester;
+      localStorage.setItem(TESTER_KEY, val);
+      syncTesterUI(val);
+    });
+  });
+
+  function updateCard(slug, results) {
+    const card = document.querySelector(`.prog-card[data-prog="${slug}"]`);
+    if (!card) return;
+    const total = Number(card.dataset.total) || 0;
+    const counts = { pass: 0, fail: 0, blocked: 0 };
+    for (const r of Object.values(results || {})) {
+      if (r && counts[r.status] !== undefined) counts[r.status]++;
+    }
+    const done = counts.pass + counts.fail + counts.blocked;
+    const todo = Math.max(0, total - done);
+
+    card.querySelector('[data-done-badge]').textContent = `${done} / ${total} done`;
+    card.querySelector('[data-c="pass"]').textContent = counts.pass;
+    card.querySelector('[data-c="fail"]').textContent = counts.fail;
+    card.querySelector('[data-c="blocked"]').textContent = counts.blocked;
+    card.querySelector('[data-c="todo"]').textContent = todo;
+
+    if (total > 0) {
+      card.querySelector('.progress-seg-pass').style.width = ((counts.pass / total) * 100) + '%';
+      card.querySelector('.progress-seg-fail').style.width = ((counts.fail / total) * 100) + '%';
+      card.querySelector('.progress-seg-blocked').style.width = ((counts.blocked / total) * 100) + '%';
+    }
+  }
+
+  if (!window.indexedDB) return;
+  const req = indexedDB.open('jagruti-manual-tests', 1);
+  req.onupgradeneeded = () => {
+    if (!req.result.objectStoreNames.contains('results')) {
+      req.result.createObjectStore('results');
+    }
+  };
+  req.onsuccess = () => {
+    const db = req.result;
+    if (!db.objectStoreNames.contains('results')) return;
+    const tx = db.transaction('results', 'readonly');
+    const store = tx.objectStore('results');
+    ['sahachari', 'saulabhyasetu'].forEach(slug => {
+      const getReq = store.get(slug);
+      getReq.onsuccess = () => updateCard(slug, getReq.result);
+    });
+  };
+})();
+</script>
 </body>
 </html>
