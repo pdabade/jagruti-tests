@@ -4,60 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sahachari manual tests</title>
-<style>
-  :root { --ink:#1d2430; --mute:#5b6576; --line:#d9dee6; --bg:#f6f7f9; --pass:#1f7a3f; --fail:#b3261e; --blocked:#8a5a00; --accent:#1f4fa8; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  .top { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px; }
-  .top h1 { margin: 0 0 8px; font-size: 20px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .bar label { color: var(--mute); }
-  select, button, .file { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
-  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .file:focus-within, :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  main { max-width: 960px; margin: 0 auto; padding: 20px; }
-  .note { color: var(--mute); font-size: 14px; }
-  table { border-collapse: collapse; margin: 8px 0 20px; background: #fff; }
-  th, td { border: 1px solid var(--line); padding: 4px 12px; text-align: right; font-variant-numeric: tabular-nums; }
-  th[scope=row], thead th:first-child { text-align: left; }
-  .card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
-  .card.pass { border-left-color: var(--pass); } .card.fail { border-left-color: var(--fail); } .card.blocked { border-left-color: var(--blocked); }
-  .card header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
-  .card h2 { font-size: 17px; margin: 0; flex: 1 1 300px; }
-  .id { font-weight: 600; color: var(--mute); }
-  .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
-  .tag.owner { font-weight: 600; } .tag.pass { color: var(--pass); } .tag.fail { color: var(--fail); } .tag.blocked { color: var(--blocked); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 12px 0; }
-  dt { color: var(--mute); } dd { margin: 0; }
-  h3 { font-size: 14px; margin: 12px 0 4px; }
-  ol, ul { margin: 0; padding-left: 22px; }
-  fieldset { border: 1px solid var(--line); border-radius: 6px; margin-top: 14px; padding: 10px 14px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
-  fieldset > label { display: block; margin-top: 8px; color: var(--mute); }
-  textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
-  .shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-  figure { margin: 0; } figure img { display: block; max-width: 160px; max-height: 120px; border: 1px solid var(--line); border-radius: 4px; }
-  figure button { margin-top: 4px; font-size: 12px; padding: 2px 8px; }
-  .meta { font-size: 12px; color: var(--mute); margin: 8px 0 0; }
-  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="top">
-  <h1>Sahachari: manual tests</h1>
-  <div class="bar">
-    <label>Tester <select id="who"><option value="">Everyone</option><option>Mahi</option><option>Khushi</option></select></label>
-    <label>Status <select id="st"><option value="">All</option><option value="todo">Not done</option><option value="pass">Passed</option><option value="fail">Failed</option><option value="blocked">Blocked</option></select></label>
-    <button id="export" type="button">Export results</button>
-    <label class="file">Import results<input id="import" type="file" accept="application/json"></label>
+<header class="top-bar">
+  <div class="top-inner">
+    <div class="top-left">
+      <a class="back-link" href="index.html">← All programmes</a>
+      <div class="top-title-wrap">
+        <h1>Sahachari</h1>
+        <span id="save-status" class="save-badge" aria-live="polite">Saved</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="export" class="btn btn-primary btn-sm" type="button">Export JSON</button>
+      <label class="btn btn-sm file-btn">Import JSON<input id="import" type="file" accept="application/json"></label>
+      <button id="export-md" class="btn btn-sm" type="button">Export Summary (.md)</button>
+      <button id="reset-btn" class="btn btn-danger-ghost btn-sm" type="button">Reset</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="summary-panel" aria-label="Progress summary">
+    <div class="progress-head">
+      <span class="progress-title">Overall progress</span>
+      <span id="prog-stats" class="progress-stats tabular">0% complete · 0% pass rate</span>
+    </div>
+    <div class="progress-track" id="prog-bar" aria-label="Overall test progress">
+      <div class="progress-seg-pass" style="width:0%"></div>
+      <div class="progress-seg-fail" style="width:0%"></div>
+      <div class="progress-seg-blocked" style="width:0%"></div>
+    </div>
+    <div id="tester-strip" class="tester-strip" aria-label="Tester progress"></div>
+    <div id="sum" class="summary-table-wrap"></div>
+  </section>
+
+  <section class="filter-panel" aria-label="Filter tests">
+    <button id="filter-toggle" class="btn btn-sm filter-mobile-toggle" type="button" aria-expanded="false">
+      <span>Filters &amp; search</span>
+      <span id="filter-toggle-label">Show</span>
+    </button>
+    <div id="filter-body" class="filter-body is-hidden-mobile">
+      <div class="filter-controls">
+        <div class="search-wrap">
+          <input id="q" class="search-input" type="search" placeholder="Search ID, title, steps, notes, bug URL…" aria-label="Search tests">
+        </div>
+        <select id="who" class="filter-select" aria-label="Filter by tester">
+          <option value="">All testers</option>
+          <option value="Mahi">Mahi</option>
+          <option value="Khushi">Khushi</option>
+        </select>
+        <select id="area" class="filter-select" aria-label="Filter by area">
+          <option value="">All areas</option>
+          <option value="App">App</option>
+          <option value="Dashboard">Dashboard</option>
+        </select>
+        <select id="st" class="filter-select" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="todo">Not done</option>
+          <option value="pass">Pass</option>
+          <option value="fail">Fail</option>
+          <option value="blocked">Blocked</option>
+          <option value="issues">Failed &amp; Blocked</option>
+        </select>
+        <label class="toggle-chip"><input id="compact" type="checkbox"> Compact</label>
+        <label class="toggle-chip"><input id="hide-passed" type="checkbox"> Hide passed</label>
+      </div>
+      <div class="filter-footer">
+        <span id="shown-count" class="tabular">Loading…</span>
+        <button id="clear-filters" class="btn btn-ghost btn-sm" type="button">Clear filters</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="list" class="test-list">Loading…</div>
+  <div id="empty-state" class="empty-state" hidden>No tests match these filters.</div>
+</main>
+
+<div id="lightbox" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lightbox-content">
+    <img id="lightbox-img" class="lightbox-img" src="" alt="Full size screenshot">
+    <div class="lightbox-bar">
+      <a id="lightbox-dl" class="btn btn-sm" href="" download="screenshot.jpg">Download</a>
+      <button id="lightbox-close" class="btn btn-primary btn-sm" type="button">Close (Esc)</button>
+    </div>
   </div>
 </div>
-<main>
-  <p class="note">Results are saved in this browser only. When you finish a session, click <b>Export results</b> and send the file to the owner. Importing merges files and keeps the newest result for each test. Use only test data: never real household or SHG data, Aadhaar, card or bank numbers.</p>
-  <div id="sum"></div>
-  <div id="list">Loading…</div>
-</main>
+
+<div id="reset-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reset-title">
+  <div class="modal-dialog">
+    <h2 id="reset-title">Reset all results for Sahachari?</h2>
+    <p>This clears all statuses, notes, bug URLs, and screenshots stored in this browser for Sahachari. Export JSON first if you want a backup.</p>
+    <div class="modal-actions">
+      <button id="reset-cancel" class="btn btn-sm" type="button">Cancel</button>
+      <button id="reset-export" class="btn btn-sm" type="button">Export JSON first</button>
+      <button id="reset-confirm" class="btn btn-primary btn-sm" style="background:var(--fail);border-color:var(--fail)" type="button">Reset all</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toast-stack" aria-live="polite"></div>
+
 <script>window.PROGRAMME = "sahachari"; window.TESTS = [{"area": "App", "title": "Login with phone number normalisation", "role": "Any user with access to this programme", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open the app.", "Enter the phone number as '+91 90000 00001' (with +91 and spaces) and the right password.", "Tap Login.", "Sign out. Log in again with '090000 00001' (with a leading 0)."], "expected": ["Both formats log in to the same account (CR-013).", "After login the programme selection screen shows even if the user has only one programme (CR-011)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-01", "owner": "Mahi"}, {"area": "App", "title": "Wrong password and offline login", "role": "Any user", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Enter a valid phone with a wrong password and tap Login.", "Log in correctly once and do a sync.", "Turn on airplane mode, close the app, and open it again."], "expected": ["Wrong password shows a Kannada error and does not log in.", "Offline reopen goes into the app with the data already on the phone; nothing is lost."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-02", "owner": "Khushi"}, {"area": "App", "title": "Home and SHG list after first sync", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "Field Worker assigned to one village with at least two SHGs; another village has SHGs she is not assigned to.", "steps": ["Log in and choose Sahachari.", "Pull to sync.", "Look at the SHG list and the last sync time."], "expected": ["Only SHGs in villages assigned to this Field Worker are listed.", "Last successful sync time shows (CR-085).", "All text is in Kannada."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-03", "owner": "Khushi"}, {"area": "App", "title": "Create a new SHG with members", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Tap to add an SHG. Fill name, village, meeting frequency, minimum saving and loan settings.", "Save. Add three members, one of them as Sanchalaki.", "Try to add a second active Sanchalaki.", "Sync."], "expected": ["SHG and members save offline and appear in the list.", "A second active Sanchalaki is blocked with a clear message.", "After sync the SHG shows no rejection badge."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-04", "owner": "Mahi"}, {"area": "App", "title": "Edit SHG settings and member details", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open an existing SHG. Change the minimum saving.", "Open a member and edit her details.", "Close and reopen the app."], "expected": ["Changes persist after reopen (CR-083/CR-084).", "Member leaving is not offered on the member edit form."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-05", "owner": "Mahi"}, {"area": "App", "title": "Meeting: attendance and topics", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open an SHG and start a meeting for today.", "Mark two members present and one absent.", "Pick two topics discussed.", "Save and reopen the meeting."], "expected": ["Attendance and topics are saved and shown on reopen (CR-089).", "Next meeting due date follows the SHG frequency (CR-043)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-06", "owner": "Mahi"}, {"area": "App", "title": "Meeting: savings step with minimum saving pre-filled", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Start a meeting and go to the savings step.", "Leave one member at the pre-filled amount, raise one, and set one below minimum.", "Try to type letters or a decimal."], "expected": ["Minimum saving is pre-filled for each member (CR-070).", "Only whole rupees are accepted.", "After save, the member below minimum gets a saving due and a missed-saving fine (CR-047)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-07", "owner": "Khushi"}, {"area": "App", "title": "Meeting: make-up savings, fines and repayments", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["For a member with arrears, enter a make-up saving.", "Record a fine payment.", "Record a loan repayment for a member with a disbursed loan."], "expected": ["Arrears and fines go down by the amounts entered (CR-075).", "Loan statement shows the repayment in the right month."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-08", "owner": "Khushi"}, {"area": "App", "title": "Meeting: bank entries and review step", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["In the meeting flow, add a bank deposit, a withdrawal and bank interest.", "Go to the review step."], "expected": ["Review step lists every entry with totals before final save (CR-076).", "Group fund total changes as expected."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-09", "owner": "Khushi"}, {"area": "App", "title": "Loan request checks", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a member and request a normal loan above the SHG maximum.", "Request an emergency loan with an emergency type.", "Try a second loan for a member who already has an open loan."], "expected": ["Over-limit amount is blocked with a Kannada message (CR-044 P3.1).", "Emergency request saves.", "Second open loan is blocked."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-10", "owner": "Khushi"}, {"area": "App", "title": "Loan approval with resolution photo", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a requested loan and go to approval.", "Pick the approval meeting, tick all members agreed, enter resolution date and reference.", "Take a photo of a sample (fake) resolution.", "Save and sync."], "expected": ["Approval is blocked until all required fields are given (CR-045, CR-078).", "Photo uploads in the background after the loan syncs (CR-067)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-11", "owner": "Khushi"}, {"area": "App", "title": "Loan disbursal, instalment guide and statement", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Disburse an approved loan.", "Open the loan statement."], "expected": ["Loan becomes disbursed; month 1 starts on the disbursal date (CR-079).", "Instalment guide shows a whole-rupee monthly amount (CR-041).", "Statement shows month-by-month due, paid and interest (CR-040)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-12", "owner": "Mahi"}, {"area": "App", "title": "Overdue loan flag and late fine", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Use a loan with a month that ended without payment (adjust the device date forward if needed).", "Open the loan list and the member's fines."], "expected": ["Loan list shows an overdue flag (CR-080).", "Only one late fine per loan month is added (CR-048)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-13", "owner": "Khushi"}, {"area": "App", "title": "Loan closes automatically when fully repaid", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Record a repayment that clears the whole amount owed.", "Open the loan list."], "expected": ["The loan shows as closed with nothing owed (CR-080)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-14", "owner": "Mahi"}, {"area": "App", "title": "Balances and loan statement screens", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open an SHG and go to balances.", "Open one member's loan statement."], "expected": ["Savings, arrears, fines and loan balance per member match the meeting entries (CR-104).", "Numbers use rupee format with no decimals."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-15", "owner": "Khushi"}, {"area": "App", "title": "Member leaving settlement", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a member with savings and an open loan.", "Start leaving.", "If savings do not cover what she owes, pick a shortfall choice.", "Confirm."], "expected": ["Screen shows her savings, what she owes and the refund (CR-081/CR-082).", "Shortfall choice is asked only when savings are not enough.", "Member status changes to left."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-16", "owner": "Khushi"}, {"area": "App", "title": "Distribution preview and record", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open an SHG at the end of a cycle and open the distribution preview.", "Record the distribution at a meeting."], "expected": ["Each member's savings, earnings share, loan deduction and payout show (CR-082 P8.1).", "Status is 'recorded' and no money entries are written yet (CR-083 P8.2).", "Blocked if a member who left still owes money (CR-046)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-17", "owner": "Khushi"}, {"area": "App", "title": "Approve a recorded distribution", "role": "App Admin", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Log in as the App Admin of the project.", "Open the recorded distribution and approve it.", "Sync. Log in as the Field Worker and sync."], "expected": ["Payout and deduction entries are created on approval (CR-084 P8.3).", "Field Worker cannot approve; the button is not shown to her."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-18", "owner": "Mahi"}, {"area": "App", "title": "Corrections: Field Worker, unsynced entry", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Make a saving entry offline (airplane mode).", "Open the SHG, tap Corrections.", "Correct the amount."], "expected": ["Only her own unsynced money entries are listed (CR-087).", "No reason is asked.", "A reversal and a new entry appear; balances update."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-19", "owner": "Mahi"}, {"area": "App", "title": "Corrections: App Admin, synced entry needs a reason", "role": "App Admin", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open Corrections on an SHG in her project.", "Pick a synced entry and try to save without a reason.", "Add a reason and save. Sync."], "expected": ["Save is blocked without a reason for synced entries (CR-087).", "Correction syncs; audit log on the dashboard shows it."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-20", "owner": "Khushi"}, {"area": "App", "title": "Two phones and village handover", "role": "Field Worker (two accounts) and Programme Admin", "where": "Android app on a phone (production release build) x2, plus dashboard", "pre": "", "steps": ["Phone A (Field Worker A) makes a meeting offline.", "On the dashboard, hand the village over from A to B.", "Phone A goes online and syncs.", "Phone B syncs."], "expected": ["Phone A's offline entries are accepted or show a clear rejection reason, never lost silently (CR-069).", "Phone B now sees the village's SHGs; phone A no longer gets new data for it."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-21", "owner": "Mahi"}, {"area": "App", "title": "Server rejection shown on SHG card", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Create a record the server will reject (for example a second open loan made on two phones).", "Sync."], "expected": ["SHG card shows the rejection reason in Kannada (CR-085)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SH-22", "owner": "Khushi"}, {"area": "Dashboard", "title": "Dashboard login and programme switcher", "role": "User with both programmes", "where": "https://app.jagruti.org/", "pre": "", "steps": ["Log in.", "Use the programme switcher to go to Sahachari and back."], "expected": ["Lands on the programme list; switcher changes the sidebar and pages (CR-117).", "Refreshing the page keeps you logged in."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-23", "owner": "Khushi"}, {"area": "Dashboard", "title": "SHG summary report", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/shg-summary", "pre": "", "steps": ["Open the page. Filter by project and village.", "Export."], "expected": ["Totals match the app balances for a test SHG (CR-091).", "Export downloads a file with the same rows."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-24", "owner": "Mahi"}, {"area": "Dashboard", "title": "Member balances report", "role": "Project Manager", "where": "https://app.jagruti.org/p/sahachari/member-balances", "pre": "", "steps": ["Open the page.", "Try to pick a project the PM is not assigned to."], "expected": ["Only own projects are listed (CR-121).", "Savings, arrears and loan balances match the app."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-25", "owner": "Mahi"}, {"area": "Dashboard", "title": "Overdue loans and distribution preview reports", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/overdue-loans and /distribution-preview", "pre": "", "steps": ["Open each page and filter by an SHG with an overdue loan."], "expected": ["Overdue loan from the app test appears (CR-092).", "Distribution preview matches the app preview."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-26", "owner": "Mahi"}, {"area": "Dashboard", "title": "Meeting regularity and topic coverage reports", "role": "Viewer", "where": "https://app.jagruti.org/p/sahachari/meeting-regularity and /topic-coverage", "pre": "", "steps": ["Open both pages.", "Download the export.", "Look for any add or edit buttons."], "expected": ["Meetings held vs expected per SHG are shown (CR-093).", "Viewer can download but sees no add/edit controls (CR-121)."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-27", "owner": "Khushi"}, {"area": "Dashboard", "title": "Projects and villages management", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/sahachari-projects and /sahachari-villages", "pre": "", "steps": ["Create a project.", "Add a village to it.", "Edit the village name."], "expected": ["Changes save and show after a page refresh (CR-143).", "Project Manager sees only own projects."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-28", "owner": "Mahi"}, {"area": "Dashboard", "title": "Handovers page blocks direct reassignment", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/sahachari-handovers", "pre": "", "steps": ["Hand over a village from one Field Worker to another.", "Try to assign a third worker directly while one is assigned."], "expected": ["Handover succeeds and shows in history.", "Direct reassignment is refused with a clear message (409 guard)."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-29", "owner": "Khushi"}, {"area": "Dashboard", "title": "Users: add a Field Worker with phone lookup", "role": "Project Manager", "where": "https://app.jagruti.org/p/sahachari/users", "pre": "", "steps": ["Add a user with a new phone number and set a password.", "Add a user with a phone that already has an account in Saulabhyasetu."], "expected": ["New user can log in on the app with that password (CR-052).", "Existing account is found and reused; no duplicate account (CR-135)."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-30", "owner": "Mahi"}, {"area": "Dashboard", "title": "Pick lists page", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/pick-lists", "pre": "", "steps": ["Open a tab. Add an option with English and Kannada labels.", "Drag it to a new position; also move one with arrow keys on the handle.", "Turn one option off with the switch and confirm.", "Sync the app."], "expected": ["Order and status persist after refresh (CR-154).", "Switches have no visible Active/Inactive text but screen reader names them (CR-155).", "Inactive option no longer shows in app forms for new entries."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-31", "owner": "Khushi"}, {"area": "Dashboard", "title": "Audit log", "role": "Programme Admin", "where": "https://app.jagruti.org/p/sahachari/audit", "pre": "", "steps": ["Open the audit page after the correction and handover tests."], "expected": ["Correction and handover appear with who and when.", "No phone numbers or personal details in the text."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-32", "owner": "Mahi"}, {"area": "Dashboard", "title": "Super admin sees all programmes", "role": "Super Admin", "where": "https://app.jagruti.org/", "pre": "", "steps": ["Log in as super admin with no programme access rows.", "Open Sahachari and Saulabhyasetu pages, privileges and audit."], "expected": ["All programmes are accessible without explicit access (CR-156/CR-157)."], "widths": "1440 px, 1024 px and 768 px", "id": "SH-33", "owner": "Mahi"}];</script>
+<script src="avatars.js"></script>
 <script src="tracker.js"></script>
 </body>
 </html>

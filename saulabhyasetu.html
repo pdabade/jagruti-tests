@@ -4,60 +4,110 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saulabhyasetu manual tests</title>
-<style>
-  :root { --ink:#1d2430; --mute:#5b6576; --line:#d9dee6; --bg:#f6f7f9; --pass:#1f7a3f; --fail:#b3261e; --blocked:#8a5a00; --accent:#1f4fa8; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  .top { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px; }
-  .top h1 { margin: 0 0 8px; font-size: 20px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .bar label { color: var(--mute); }
-  select, button, .file { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
-  .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .file:focus-within, :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  main { max-width: 960px; margin: 0 auto; padding: 20px; }
-  .note { color: var(--mute); font-size: 14px; }
-  table { border-collapse: collapse; margin: 8px 0 20px; background: #fff; }
-  th, td { border: 1px solid var(--line); padding: 4px 12px; text-align: right; font-variant-numeric: tabular-nums; }
-  th[scope=row], thead th:first-child { text-align: left; }
-  .card { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; }
-  .card.pass { border-left-color: var(--pass); } .card.fail { border-left-color: var(--fail); } .card.blocked { border-left-color: var(--blocked); }
-  .card header { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
-  .card h2 { font-size: 17px; margin: 0; flex: 1 1 300px; }
-  .id { font-weight: 600; color: var(--mute); }
-  .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
-  .tag.owner { font-weight: 600; } .tag.pass { color: var(--pass); } .tag.fail { color: var(--fail); } .tag.blocked { color: var(--blocked); }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 12px 0; }
-  dt { color: var(--mute); } dd { margin: 0; }
-  h3 { font-size: 14px; margin: 12px 0 4px; }
-  ol, ul { margin: 0; padding-left: 22px; }
-  fieldset { border: 1px solid var(--line); border-radius: 6px; margin-top: 14px; padding: 10px 14px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
-  fieldset > label { display: block; margin-top: 8px; color: var(--mute); }
-  textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; }
-  .shots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-  figure { margin: 0; } figure img { display: block; max-width: 160px; max-height: 120px; border: 1px solid var(--line); border-radius: 4px; }
-  figure button { margin-top: 4px; font-size: 12px; padding: 2px 8px; }
-  .meta { font-size: 12px; color: var(--mute); margin: 8px 0 0; }
-  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="top">
-  <h1>Saulabhyasetu: manual tests</h1>
-  <div class="bar">
-    <label>Tester <select id="who"><option value="">Everyone</option><option>Mahi</option><option>Khushi</option></select></label>
-    <label>Status <select id="st"><option value="">All</option><option value="todo">Not done</option><option value="pass">Passed</option><option value="fail">Failed</option><option value="blocked">Blocked</option></select></label>
-    <button id="export" type="button">Export results</button>
-    <label class="file">Import results<input id="import" type="file" accept="application/json"></label>
+<header class="top-bar">
+  <div class="top-inner">
+    <div class="top-left">
+      <a class="back-link" href="index.html">← All programmes</a>
+      <div class="top-title-wrap">
+        <h1>Saulabhyasetu</h1>
+        <span id="save-status" class="save-badge" aria-live="polite">Saved</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="export" class="btn btn-primary btn-sm" type="button">Export JSON</button>
+      <label class="btn btn-sm file-btn">Import JSON<input id="import" type="file" accept="application/json"></label>
+      <button id="export-md" class="btn btn-sm" type="button">Export Summary (.md)</button>
+      <button id="reset-btn" class="btn btn-danger-ghost btn-sm" type="button">Reset</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="summary-panel" aria-label="Progress summary">
+    <div class="progress-head">
+      <span class="progress-title">Overall progress</span>
+      <span id="prog-stats" class="progress-stats tabular">0% complete · 0% pass rate</span>
+    </div>
+    <div class="progress-track" id="prog-bar" aria-label="Overall test progress">
+      <div class="progress-seg-pass" style="width:0%"></div>
+      <div class="progress-seg-fail" style="width:0%"></div>
+      <div class="progress-seg-blocked" style="width:0%"></div>
+    </div>
+    <div id="tester-strip" class="tester-strip" aria-label="Tester progress"></div>
+    <div id="sum" class="summary-table-wrap"></div>
+  </section>
+
+  <section class="filter-panel" aria-label="Filter tests">
+    <button id="filter-toggle" class="btn btn-sm filter-mobile-toggle" type="button" aria-expanded="false">
+      <span>Filters &amp; search</span>
+      <span id="filter-toggle-label">Show</span>
+    </button>
+    <div id="filter-body" class="filter-body is-hidden-mobile">
+      <div class="filter-controls">
+        <div class="search-wrap">
+          <input id="q" class="search-input" type="search" placeholder="Search ID, title, steps, notes, bug URL…" aria-label="Search tests">
+        </div>
+        <select id="who" class="filter-select" aria-label="Filter by tester">
+          <option value="">All testers</option>
+          <option value="Mahi">Mahi</option>
+          <option value="Khushi">Khushi</option>
+        </select>
+        <select id="area" class="filter-select" aria-label="Filter by area">
+          <option value="">All areas</option>
+          <option value="App">App</option>
+          <option value="Dashboard">Dashboard</option>
+        </select>
+        <select id="st" class="filter-select" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="todo">Not done</option>
+          <option value="pass">Pass</option>
+          <option value="fail">Fail</option>
+          <option value="blocked">Blocked</option>
+          <option value="issues">Failed &amp; Blocked</option>
+        </select>
+        <label class="toggle-chip"><input id="compact" type="checkbox"> Compact</label>
+        <label class="toggle-chip"><input id="hide-passed" type="checkbox"> Hide passed</label>
+      </div>
+      <div class="filter-footer">
+        <span id="shown-count" class="tabular">Loading…</span>
+        <button id="clear-filters" class="btn btn-ghost btn-sm" type="button">Clear filters</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="list" class="test-list">Loading…</div>
+  <div id="empty-state" class="empty-state" hidden>No tests match these filters.</div>
+</main>
+
+<div id="lightbox" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lightbox-content">
+    <img id="lightbox-img" class="lightbox-img" src="" alt="Full size screenshot">
+    <div class="lightbox-bar">
+      <a id="lightbox-dl" class="btn btn-sm" href="" download="screenshot.jpg">Download</a>
+      <button id="lightbox-close" class="btn btn-primary btn-sm" type="button">Close (Esc)</button>
+    </div>
   </div>
 </div>
-<main>
-  <p class="note">Results are saved in this browser only. When you finish a session, click <b>Export results</b> and send the file to the owner. Importing merges files and keeps the newest result for each test. Use only test data: never real household or SHG data, Aadhaar, card or bank numbers.</p>
-  <div id="sum"></div>
-  <div id="list">Loading…</div>
-</main>
+
+<div id="reset-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reset-title">
+  <div class="modal-dialog">
+    <h2 id="reset-title">Reset all results for Saulabhyasetu?</h2>
+    <p>This clears all statuses, notes, bug URLs, and screenshots stored in this browser for Saulabhyasetu. Export JSON first if you want a backup.</p>
+    <div class="modal-actions">
+      <button id="reset-cancel" class="btn btn-sm" type="button">Cancel</button>
+      <button id="reset-export" class="btn btn-sm" type="button">Export JSON first</button>
+      <button id="reset-confirm" class="btn btn-primary btn-sm" style="background:var(--fail);border-color:var(--fail)" type="button">Reset all</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts" class="toast-stack" aria-live="polite"></div>
+
 <script>window.PROGRAMME = "saulabhyasetu"; window.TESTS = [{"area": "App", "title": "Login with phone number normalisation", "role": "Any user with access to this programme", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open the app.", "Enter the phone number as '+91 90000 00001' (with +91 and spaces) and the right password.", "Tap Login.", "Sign out. Log in again with '090000 00001' (with a leading 0)."], "expected": ["Both formats log in to the same account (CR-013).", "After login the programme selection screen shows even if the user has only one programme (CR-011)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-01", "owner": "Mahi"}, {"area": "App", "title": "Wrong password and offline login", "role": "Any user", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Enter a valid phone with a wrong password and tap Login.", "Log in correctly once and do a sync.", "Turn on airplane mode, close the app, and open it again."], "expected": ["Wrong password shows a Kannada error and does not log in.", "Offline reopen goes into the app with the data already on the phone; nothing is lost."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-02", "owner": "Khushi"}, {"area": "App", "title": "Village hub and household list", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Choose Saulabhyasetu and sync.", "Open an assigned village."], "expected": ["Only assigned villages show (CR-059 scope).", "Household list and completeness show in Kannada (CR-108/CR-112)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-03", "owner": "Mahi"}, {"area": "App", "title": "Register a new household offline", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Turn on airplane mode.", "Add a household with area type and phone.", "Add the head and two members.", "Turn network on and sync."], "expected": ["Household saves offline and syncs without rejection (CR-105).", "Wording says 'registration', not baseline (CR-006)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-04", "owner": "Mahi"}, {"area": "App", "title": "Member form: ration card, job card and land per member", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a member form.", "Set ration card type, job card with eKYC, and land ownership."], "expected": ["These questions are on the member form, not the household form (CR-106/CR-107).", "No field accepts a ration card, Aadhaar or bank number."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-05", "owner": "Mahi"}, {"area": "App", "title": "Existing benefits checklist and pension group", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["On a member form, tick two existing benefits.", "Pick a pension; try to pick a second pension."], "expected": ["Benefits tick inline (CR-111).", "Only one pension can be selected."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-06", "owner": "Mahi"}, {"area": "App", "title": "Scheme eligibility updates from member data", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a woman member aged 19-45 and record a pregnancy.", "Open the household's schemes list."], "expected": ["Maternity schemes (e.g. PMMVY, JSY) show as eligible with official Kannada names (CR-053/CR-054).", "Schemes that do not apply are collapsed as not applicable (CR-113)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-07", "owner": "Khushi"}, {"area": "App", "title": "Scheme people screen and follow-ups", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a scheme from the village hub.", "Mark one person as applied and another as having a missing document."], "expected": ["Status changes save and sync.", "The person shows on the dashboard follow-up list."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-08", "owner": "Mahi"}, {"area": "App", "title": "Disabled member lock and disability worker", "role": "Field Worker, then Disability Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["As Field Worker, mark a member as disabled with category and percentage.", "Try to edit disability fields again.", "Log in as the Disability Worker and open the same member."], "expected": ["Field Worker cannot change locked disability details (CR-113).", "Disability Worker can view and edit all active disability schemes for the member (CR-114)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-09", "owner": "Mahi"}, {"area": "App", "title": "Member profile screen", "role": "Field Worker", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open a member profile."], "expected": ["Shows the member's details and scheme statuses in one place (CR-113)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-10", "owner": "Mahi"}, {"area": "App", "title": "App Admin progress view", "role": "App Admin", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Log in as App Admin and open the home screen."], "expected": ["Sees all villages and households in her projects with the 4-part progress view (CR-128)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-11", "owner": "Mahi"}, {"area": "App", "title": "Scheme rule editor", "role": "App Admin", "where": "Android app on a phone (production release build)", "pre": "", "steps": ["Open scheme settings and a scheme's eligibility rule.", "Add a condition (for example age at least 60).", "Save an invalid rule (empty value)."], "expected": ["Rule editor is in Kannada and structured (CR-130).", "Invalid rule is refused with a clear message.", "Eligibility recalculates after sync."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-12", "owner": "Mahi"}, {"area": "App", "title": "Two-phone village handover", "role": "Two Field Workers, Programme Admin", "where": "Android app on a phone (production release build) x2, plus dashboard", "pre": "", "steps": ["Phone A edits a household offline.", "On the dashboard hand the village to B.", "Phone A syncs, then phone B syncs."], "expected": ["No data is lost; B sees A's edit (CR-131 step 8.11)."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-13", "owner": "Khushi"}, {"area": "App", "title": "Status sync conflict", "role": "Field Worker and App Admin", "where": "Android app on a phone (production release build) x2", "pre": "", "steps": ["Both phones change the same member's scheme status offline.", "Sync phone A, then phone B."], "expected": ["Result is predictable and a rejection or later value is shown clearly; nothing silently disappears."], "widths": "Phone 360 dp and 411 dp wide; also check landscape once", "id": "SS-14", "owner": "Khushi"}, {"area": "Dashboard", "title": "Overview and summary counts", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu and /summary", "pre": "", "steps": ["Open overview and summary.", "Filter by project and village."], "expected": ["Counts match the households entered in the app tests (CR-134)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-15", "owner": "Khushi"}, {"area": "Dashboard", "title": "Household list and read-only detail", "role": "Project Manager", "where": "https://app.jagruti.org/p/saulabhyasetu/households", "pre": "", "steps": ["Search for a household.", "Open its detail page."], "expected": ["Detail is read-only (CR-134).", "Only own projects' households show."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-16", "owner": "Khushi"}, {"area": "Dashboard", "title": "Follow-up lists", "role": "Viewer", "where": "https://app.jagruti.org/p/saulabhyasetu/followups", "pre": "", "steps": ["Open follow-ups.", "Export.", "Look for edit controls."], "expected": ["The missing-document person from the app test appears.", "Viewer can export but cannot edit (CR-121)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-17", "owner": "Khushi"}, {"area": "Dashboard", "title": "Analytics charts", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/analytics", "pre": "", "steps": ["Open analytics.", "Change filters."], "expected": ["Charts load and change with filters; no blank or error states."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-18", "owner": "Khushi"}, {"area": "Dashboard", "title": "Scheme list and condition builder", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/schemes", "pre": "", "steps": ["Open a scheme.", "Add a condition with the builder.", "Open the read-only JSON view.", "Save a rule the server will refuse."], "expected": ["JSON view matches the conditions (CR-133).", "Server validation errors show next to the condition."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-19", "owner": "Mahi"}, {"area": "Dashboard", "title": "Remove a required document from a scheme", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/projects/<project>/schemes/<scheme>", "pre": "", "steps": ["Remove one required document.", "Sync the app and open that scheme."], "expected": ["Document no longer listed as required (CR-136); history is kept, not deleted."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-20", "owner": "Khushi"}, {"area": "Dashboard", "title": "Projects with Karnataka corpus defaults", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/projects", "pre": "", "steps": ["Create a new project."], "expected": ["Project starts with the default Karnataka scheme list (CR-110)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-21", "owner": "Khushi"}, {"area": "Dashboard", "title": "Villages and worker assignment guard", "role": "Project Manager", "where": "https://app.jagruti.org/p/saulabhyasetu/villages", "pre": "", "steps": ["Assign a Field Worker to a village without one.", "Try to assign a different worker directly to a village that has one."], "expected": ["First assignment works.", "Second is refused and points to Handovers (CR-147)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-22", "owner": "Mahi"}, {"area": "Dashboard", "title": "Handovers", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/handovers", "pre": "", "steps": ["Hand over a village.", "Check the history."], "expected": ["Handover recorded with date and both workers."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-23", "owner": "Khushi"}, {"area": "Dashboard", "title": "Users: PM limits", "role": "Project Manager", "where": "https://app.jagruti.org/p/saulabhyasetu/users", "pre": "", "steps": ["Add a Field Worker to own project.", "Try to disable a user in another project."], "expected": ["Add works (CR-122).", "Disabling outside own projects is not possible (CR-127)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-24", "owner": "Khushi"}, {"area": "Dashboard", "title": "App Admin API scope", "role": "App Admin", "where": "https://app.jagruti.org/p/saulabhyasetu", "pre": "", "steps": ["Log in to the dashboard as App Admin.", "Try to open another project's households by changing the URL."], "expected": ["Only own projects are reachable; other project gives a not-allowed message (CR-129)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-25", "owner": "Khushi"}, {"area": "Dashboard", "title": "Super admin global account control", "role": "Super Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/users", "pre": "", "steps": ["Disable an account globally, giving a reason.", "Try without a reason.", "Try to log in as that account on the app."], "expected": ["Reason is required (CR-135).", "Disabled account cannot log in on app or dashboard."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-26", "owner": "Mahi"}, {"area": "Dashboard", "title": "Audit log", "role": "Programme Admin", "where": "https://app.jagruti.org/p/saulabhyasetu/audit", "pre": "", "steps": ["Open audit after the scheme and handover tests."], "expected": ["Changes show with who and when; no personal details in text."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-27", "owner": "Khushi"}, {"area": "Dashboard", "title": "Session expiry", "role": "Any dashboard user", "where": "https://app.jagruti.org/", "pre": "", "steps": ["Log in and leave the tab idle for 20 minutes.", "Click a page."], "expected": ["Page still loads (token refresh) or you are sent to login cleanly, never a blank page (CR-012)."], "widths": "1440 px, 1024 px and 768 px", "id": "SS-28", "owner": "Mahi"}];</script>
+<script src="avatars.js"></script>
 <script src="tracker.js"></script>
 </body>
 </html>
