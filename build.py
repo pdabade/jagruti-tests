@@ -10,8 +10,8 @@ import random
 from pathlib import Path
 
 HERE = Path(__file__).parent
-DASH = "http://localhost:5173"
-APP = "Android app (emulator or phone, build pointed at the local backend)"
+DASH = "https://app.jagruti.org"
+APP = "Android app on a phone (production release build)"
 W_APP = "Phone 360 dp and 411 dp wide; also check landscape once"
 W_DASH = "1440 px, 1024 px and 768 px"
 
