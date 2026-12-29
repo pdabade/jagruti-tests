@@ -198,6 +198,9 @@ table th {
 }
 
 .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 12px;
   border: 0;
   border-radius: 7px;
@@ -280,9 +283,9 @@ table th {
   background: var(--todo-tint);
 }
 
-.progress-seg-pass { background: var(--pass); }
-.progress-seg-fail { background: var(--fail); }
-.progress-seg-blocked { background: var(--blocked); }
+.progress-seg-pass { background: var(--pass); transition: width 0.3s ease; }
+.progress-seg-fail { background: var(--fail); transition: width 0.3s ease; }
+.progress-seg-blocked { background: var(--blocked); transition: width 0.3s ease; }
 .progress-seg-todo { background: transparent; }
 
 .stat-row {
@@ -638,9 +641,13 @@ table th {
 }
 
 .badge-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: var(--surface-subtle);
   border-color: var(--border);
   color: var(--ink);
+  padding-left: 4px;
 }
 
 .badge-status.todo { background: var(--todo-tint); color: var(--todo); }
@@ -1008,12 +1015,177 @@ table th {
   background: var(--pass);
 }
 
+/* Avatars & Tester Progress Strip */
+.avatar {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.avatar-md {
+  width: 46px;
+  height: 46px;
+}
+
+.avatar-xs {
+  width: 19px;
+  height: 19px;
+}
+
+@keyframes avatar-pop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-3px) scale(1.06); }
+}
+
+.avatar-celebrate {
+  animation: avatar-pop 1.6s ease-in-out 2;
+  filter: drop-shadow(0 0 6px rgba(46, 125, 91, 0.35));
+}
+
+.team-race-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.team-race-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.team-race-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.team-race-sub {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.tester-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.team-race-card .tester-strip {
+  margin: 0;
+}
+
+.tester-card {
+  text-align: left;
+  width: 100%;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+button.tester-card {
+  cursor: pointer;
+}
+
+button.tester-card:hover {
+  background: var(--surface);
+  border-color: #C7D0D5;
+}
+
+button.tester-card.is-active[data-tester="Mahi"] {
+  background: var(--surface);
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(47, 100, 121, 0.16);
+}
+
+button.tester-card.is-active[data-tester="Khushi"] {
+  background: var(--surface);
+  border-color: #C48266;
+  box-shadow: 0 0 0 2px rgba(196, 130, 102, 0.18);
+}
+
+.tester-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tester-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tester-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tester-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tester-mood {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.tester-mood.done {
+  background: var(--pass-tint);
+  border-color: transparent;
+  color: var(--pass);
+}
+
+.tester-count {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+
+.tester-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.tb-pass { color: var(--pass); font-weight: 600; }
+.tb-fail { color: var(--fail); font-weight: 600; }
+.tb-blocked { color: var(--blocked); font-weight: 600; }
+
 /* Responsive */
 @media (max-width: 767px) {
   .prog-grid {
     grid-template-columns: 1fr;
   }
   .card-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .tester-strip {
     grid-template-columns: 1fr;
   }
 }

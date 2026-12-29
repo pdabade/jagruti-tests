@@ -16,13 +16,21 @@
     <div class="tester-picker">
       <span class="tester-picker-label">Testing as</span>
       <div class="pill-group" role="group" aria-label="Testing as">
-        <button type="button" class="pill-btn" data-tester="Mahi" aria-pressed="false">Mahi</button>
-        <button type="button" class="pill-btn" data-tester="Khushi" aria-pressed="false">Khushi</button>
+        <button type="button" class="pill-btn" data-tester="Mahi" aria-pressed="false"><span class="pill-av" data-av="Mahi"></span>Mahi</button>
+        <button type="button" class="pill-btn" data-tester="Khushi" aria-pressed="false"><span class="pill-av" data-av="Khushi"></span>Khushi</button>
         <button type="button" class="pill-btn" data-tester="Pooja" aria-pressed="false">Pooja</button>
         <button type="button" class="pill-btn" data-tester="Other" aria-pressed="false">Other</button>
       </div>
     </div>
   </header>
+
+  <section class="team-race-card" aria-label="Team progress across all 61 tests">
+    <div class="team-race-head">
+      <h2>Team Progress (All 61 Tests)</h2>
+      <span class="team-race-sub tabular" id="team-overall">0 / 61 completed · 0%</span>
+    </div>
+    <div class="tester-strip" id="team-strip"></div>
+  </section>
 
   <main class="prog-grid">
     <section class="prog-card" data-prog="sahachari" data-total="33">
@@ -83,11 +91,25 @@
   </footer>
 </div>
 
+<script src="avatars.js"></script>
 <script>
 (function () {
   const TESTER_KEY = 'jagruti-qa-tester';
   const buttons = document.querySelectorAll('.pill-btn[data-tester]');
   const myLinks = document.querySelectorAll('[data-my-link]');
+  const Av = window.JagrutiAvatars;
+
+  // Exact deterministic Mahi assignments matching build.py (seeds 101 & 202)
+  const MAHI_IDS = {
+    sahachari: new Set(['SH-01','SH-04','SH-05','SH-06','SH-12','SH-14','SH-18','SH-19','SH-21','SH-24','SH-25','SH-26','SH-28','SH-30','SH-32','SH-33']),
+    saulabhyasetu: new Set(['SS-01','SS-03','SS-04','SS-05','SS-06','SS-08','SS-09','SS-10','SS-11','SS-12','SS-19','SS-22','SS-26','SS-28'])
+  };
+  const TOTALS = { Mahi: 30, Khushi: 31 };
+  const allResults = { sahachari: {}, saulabhyasetu: {} };
+
+  document.querySelectorAll('[data-av]').forEach(slot => {
+    slot.innerHTML = Av.getSvg(slot.dataset.av, 'avatar-xs');
+  });
 
   function syncTesterUI(name) {
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tester === name)));
@@ -139,6 +161,62 @@
     }
   }
 
+  function renderTeamRace() {
+    const stats = {
+      Mahi: { pass: 0, fail: 0, blocked: 0, total: TOTALS.Mahi },
+      Khushi: { pass: 0, fail: 0, blocked: 0, total: TOTALS.Khushi }
+    };
+
+    for (const slug of ['sahachari', 'saulabhyasetu']) {
+      const mahiSet = MAHI_IDS[slug];
+      for (const [id, r] of Object.entries(allResults[slug] || {})) {
+        if (!r || !['pass', 'fail', 'blocked'].includes(r.status)) continue;
+        const owner = mahiSet.has(id) ? 'Mahi' : 'Khushi';
+        stats[owner][r.status]++;
+      }
+    }
+
+    const totalDone = (stats.Mahi.pass + stats.Mahi.fail + stats.Mahi.blocked) +
+                      (stats.Khushi.pass + stats.Khushi.fail + stats.Khushi.blocked);
+    const totalPct = Math.round((totalDone / 61) * 100);
+    document.getElementById('team-overall').textContent = `${totalDone} / 61 completed · ${totalPct}%`;
+
+    document.getElementById('team-strip').innerHTML = ['Mahi', 'Khushi'].map(name => {
+      const s = stats[name];
+      const done = s.pass + s.fail + s.blocked;
+      const todo = Math.max(0, s.total - done);
+      const pct = Math.round((done / s.total) * 100);
+      const label = Av.statusLabel(pct);
+      return `
+        <div class="tester-card" data-tester="${name}">
+          <div class="tester-card-top">
+            ${Av.getSvg(name, 'avatar-md', pct >= 100)}
+            <div class="tester-card-info">
+              <div class="tester-name-row">
+                <span class="tester-name">${name}</span>
+                <span class="tester-mood ${pct >= 100 ? 'done' : ''}">${label}</span>
+              </div>
+              <div class="tester-count tabular">${done} / ${s.total} done · ${pct}%</div>
+            </div>
+          </div>
+          <div class="progress-track" aria-label="${name} combined progress">
+            <div class="progress-seg-pass" style="width:${(s.pass / s.total) * 100}%"></div>
+            <div class="progress-seg-fail" style="width:${(s.fail / s.total) * 100}%"></div>
+            <div class="progress-seg-blocked" style="width:${(s.blocked / s.total) * 100}%"></div>
+          </div>
+          <div class="tester-breakdown tabular">
+            <span class="tb-pass">✓ ${s.pass} Pass</span>
+            <span class="tb-fail">✕ ${s.fail} Fail</span>
+            <span class="tb-blocked">! ${s.blocked} Blocked</span>
+            <span>○ ${todo} Todo</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderTeamRace();
+
   if (!window.indexedDB) return;
   const req = indexedDB.open('jagruti-manual-tests', 1);
   req.onupgradeneeded = () => {
@@ -153,7 +231,11 @@
     const store = tx.objectStore('results');
     ['sahachari', 'saulabhyasetu'].forEach(slug => {
       const getReq = store.get(slug);
-      getReq.onsuccess = () => updateCard(slug, getReq.result);
+      getReq.onsuccess = () => {
+        allResults[slug] = getReq.result || {};
+        updateCard(slug, allResults[slug]);
+        renderTeamRace();
+      };
     });
   };
 })();

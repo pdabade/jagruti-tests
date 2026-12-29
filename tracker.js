@@ -152,7 +152,7 @@
       <div class="card-head">
         <span class="id-pill">${esc(t.id)}</span>
         <span class="badge badge-area">${esc(t.area)}</span>
-        <span class="badge badge-owner">${esc(t.owner)}</span>
+        <span class="badge badge-owner">${window.JagrutiAvatars.getSvg(t.owner, 'avatar-xs')}${esc(t.owner)}</span>
         <span class="badge badge-status ${st}">${STATUS_LABELS[st]}</span>
         <h2 class="card-title">${esc(t.title)}</h2>
         <button type="button" class="collapse-btn" aria-expanded="true" aria-label="Collapse ${esc(t.id)}">▾</button>
@@ -416,6 +416,88 @@
 
     $('shown-count').textContent = `Showing ${shown} of ${TESTS.length} tests`;
     $('empty-state').hidden = shown > 0;
+    syncTesterActiveState();
+  }
+
+  function buildTesterStrip() {
+    const strip = $('tester-strip');
+    if (!strip) return;
+    const Av = window.JagrutiAvatars;
+    strip.innerHTML = ['Mahi', 'Khushi'].map(name => `
+      <button type="button" class="tester-card" data-tester="${name}" aria-pressed="false">
+        <div class="tester-card-top">
+          ${Av.getSvg(name, 'avatar-md')}
+          <div class="tester-card-info">
+            <div class="tester-name-row">
+              <span class="tester-name">${name}</span>
+              <span class="tester-mood" data-mood>Getting started</span>
+            </div>
+            <div class="tester-count tabular" data-count>0 / 0 done · 0%</div>
+          </div>
+        </div>
+        <div class="progress-track" aria-label="${name} progress">
+          <div class="progress-seg-pass" style="width:0%"></div>
+          <div class="progress-seg-fail" style="width:0%"></div>
+          <div class="progress-seg-blocked" style="width:0%"></div>
+        </div>
+        <div class="tester-breakdown tabular">
+          <span class="tb-pass" data-b="pass">✓ 0 Pass</span>
+          <span class="tb-fail" data-b="fail">✕ 0 Fail</span>
+          <span class="tb-blocked" data-b="blocked">! 0 Blocked</span>
+          <span data-b="todo">○ 0 Todo</span>
+        </div>
+      </button>
+    `).join('');
+
+    strip.querySelectorAll('.tester-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const who = $('who');
+        who.value = who.value === btn.dataset.tester ? '' : btn.dataset.tester;
+        applyFilters();
+      });
+    });
+  }
+
+  function syncTesterActiveState() {
+    const cur = $('who').value;
+    document.querySelectorAll('#tester-strip .tester-card').forEach(btn => {
+      const active = btn.dataset.tester === cur;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function updateTesterStrip() {
+    const Av = window.JagrutiAvatars;
+    ['Mahi', 'Khushi'].forEach(name => {
+      const card = document.querySelector(`#tester-strip .tester-card[data-tester="${name}"]`);
+      if (!card) return;
+      const subset = TESTS.filter(t => t.owner === name);
+      const total = subset.length;
+      const c = st => subset.filter(t => (getRec(t.id).status || 'todo') === st).length;
+      const p = c('pass'), f = c('fail'), b = c('blocked'), todo = total - p - f - b;
+      const done = p + f + b;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      const moodEl = card.querySelector('[data-mood]');
+      moodEl.textContent = Av.statusLabel(pct);
+      moodEl.classList.toggle('done', pct >= 100);
+      card.querySelector('[data-count]').textContent = `${done} / ${total} done · ${pct}%`;
+
+      if (total > 0) {
+        card.querySelector('.progress-seg-pass').style.width = ((p / total) * 100) + '%';
+        card.querySelector('.progress-seg-fail').style.width = ((f / total) * 100) + '%';
+        card.querySelector('.progress-seg-blocked').style.width = ((b / total) * 100) + '%';
+      }
+
+      card.querySelector('[data-b="pass"]').textContent = `✓ ${p} Pass`;
+      card.querySelector('[data-b="fail"]').textContent = `✕ ${f} Fail`;
+      card.querySelector('[data-b="blocked"]').textContent = `! ${b} Blocked`;
+      card.querySelector('[data-b="todo"]').textContent = `○ ${todo} Todo`;
+
+      const av = card.querySelector('.avatar');
+      if (av) av.classList.toggle('avatar-celebrate', pct >= 100);
+    });
   }
 
   function updateSummary() {
@@ -461,6 +543,7 @@
         </tbody>
       </table>
     `;
+    updateTesterStrip();
   }
 
   // Lightbox
@@ -670,6 +753,7 @@
     .then(d => { db = d; return tx('readonly', s => s.get(P)); })
     .then(r => {
       results = r || {};
+      buildTesterStrip();
       buildList();
       updateSummary();
       applyFilters();
